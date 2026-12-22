@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
-import android.text.style.ScaleXSpan
 import android.text.style.StyleSpan
 import android.util.SizeF
 import android.util.TypedValue
@@ -42,7 +41,6 @@ object WidgetRenderer {
     private const val MIN_TICKER_FONT_PX = 6f
     private const val FIT_TOLERANCE_PX = 0.01f
     private const val SEARCH_STEPS = 20
-    private const val MARKER = "⁺"
     private const val CODE_GAP = "  "
 
     fun render(
@@ -131,8 +129,6 @@ object WidgetRenderer {
         val paddingLeft = spare / 2
         val paddingRight = spare - paddingLeft
 
-        val markerGapScale = markerGapScale(paint, fontPx)
-
         val views = RemoteViews(context.packageName, R.layout.widget)
         views.setOnClickPendingIntent(R.id.widget_root, refreshIntent)
         views.setViewPadding(
@@ -170,7 +166,7 @@ object WidgetRenderer {
             rowViews.setCharSequence(R.id.city_clock, "setFormat24Hour", "HH:mm")
             rowViews.setString(R.id.city_clock, "setTimeZone", row.timeZone)
 
-            rowViews.setTextViewText(R.id.city_temps, buildTemps(row.markerAndTemps, markerGapScale))
+            rowViews.setTextViewText(R.id.city_temps, buildTemps(row.markerAndTemps))
             rowViews.setTextViewTextSize(R.id.city_temps, TypedValue.COMPLEX_UNIT_PX, fontPx)
 
             views.addView(R.id.rows_container, rowViews)
@@ -251,36 +247,6 @@ object WidgetRenderer {
     private fun advance(paint: Paint, text: String): Float =
         paint.getRunAdvance(text, 0, text.length, 0, text.length, false, text.length)
 
-    /**
-     * The superscript plus usually comes from a fallback font and is narrower
-     * than a cell. Rather than distort the glyph, the space that follows it is
-     * stretched so that the pair still takes exactly two cells. Returns the
-     * scale for that space, or null when no adjustment is needed.
-     */
-    private fun markerGapScale(paint: Paint, fontPx: Float): Float? {
-        paint.textSize = fontPx
-        val cell = advance(paint, "0")
-        val marker = advance(paint, MARKER)
-        val wanted = 2f * cell - marker
-        if (abs(marker - cell) < 0.01f || cell <= 0f || wanted <= 0f) return null
-
-        // Advances can be rounded to whole pixels, so home in on the scale by
-        // measuring rather than trusting the arithmetic.
-        var scale = wanted / cell
-        val step = 0.2f / cell
-        for (attempt in 0 until 60) {
-            paint.textScaleX = scale
-            val actual = advance(paint, " ")
-            when {
-                actual > wanted + 0.01f -> scale -= step
-                actual < wanted - 0.01f -> scale += step
-                else -> break
-            }
-        }
-        paint.textScaleX = 1f
-        return scale
-    }
-
     private fun contentHeight(paint: Paint, fontPx: Float, tableLines: Int, separatorPx: Float): Float =
         tableLines * lineHeight(paint, fontPx) + separatorPx + lineHeight(paint, fontPx * TICKER_SCALE)
 
@@ -309,18 +275,14 @@ object WidgetRenderer {
         return size
     }
 
-    private fun buildTemps(parts: List<ColoredText>, markerGapScale: Float?): SpannableStringBuilder {
+    private fun buildTemps(parts: List<ColoredText>): SpannableStringBuilder {
         val builder = SpannableStringBuilder()
-        parts.forEachIndexed { index, part ->
+        for (part in parts) {
             val start = builder.length
             builder.append(part.text)
             builder.setSpan(ForegroundColorSpan(part.color), start, builder.length, SPAN_FLAGS)
             if (part.bold) {
                 builder.setSpan(StyleSpan(Typeface.BOLD), start, builder.length, SPAN_FLAGS)
-            }
-            val followsMarker = index > 0 && parts[index - 1].text == MARKER
-            if (followsMarker && markerGapScale != null && part.text == " ") {
-                builder.setSpan(ScaleXSpan(markerGapScale), start, builder.length, SPAN_FLAGS)
             }
         }
         return builder

@@ -14,7 +14,7 @@ Licensed under [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licens
 - Weather and markets refresh every 30 minutes and when you tap the widget.
 - The last values are cached. If a refresh fails they stay on screen, and anything more than 2 hours old is shown in a dim color.
 - A ticker with no data yet (for example before a Finnhub key is entered) shows `—`.
-- `⁺` after a clock means that city is already on the next calendar day relative to the home city.
+- A dim `+` after a clock means that city is already on the next calendar day relative to the home city, and a dim `-` means it is still on the previous one.
 
 ## Privacy and permissions
 

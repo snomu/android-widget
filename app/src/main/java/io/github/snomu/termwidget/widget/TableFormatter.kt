@@ -20,6 +20,10 @@ object TableFormatter {
     private const val FORECAST_WIDTH = 4
     private const val FORECAST_DAYS = 5
 
+    /** Shown, dim, after a city's clock when its date is after or before the home city's. */
+    const val NEXT_DAY_MARKER = "+"
+    const val PREVIOUS_DAY_MARKER = "-"
+
     fun format(
         config: AppConfig,
         weather: WeatherCache?,
@@ -86,7 +90,11 @@ object TableFormatter {
         val cityDate = Instant.ofEpochMilli(nowEpochMs)
             .atZone(zoneOf(city.timeZone))
             .toLocalDate()
-        val marker = if (cityDate.isAfter(homeDate)) "⁺" else " "
+        val marker = when {
+            cityDate.isAfter(homeDate) -> NEXT_DAY_MARKER
+            cityDate.isBefore(homeDate) -> PREVIOUS_DAY_MARKER
+            else -> " "
+        }
 
         val spans = mutableListOf<ColoredText>()
         spans += ColoredText(marker, Palette.withAlpha(Palette.DIM, alpha))

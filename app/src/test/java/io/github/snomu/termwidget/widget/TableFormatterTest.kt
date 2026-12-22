@@ -87,8 +87,8 @@ class TableFormatterTest {
                 "NYC  00:00   61  60  49  47  51  53",
                 "SEA  00:00   48  50  47  46  49  51",
                 "LON  00:00   52  54  50  48  51  49",
-                "BJS  00:00⁺  39  55  52  48  50  53",
-                "TYO  00:00⁺ 105  -3  61  58 100  62",
+                "BJS  00:00+  39  55  52  48  50  53",
+                "TYO  00:00+ 105  -3  61  58 100  62",
             ),
             lines,
         )
@@ -116,14 +116,14 @@ class TableFormatterTest {
     }
 
     @Test
-    fun nextDayMarkerComparesEachCityWithTheHomeDate() {
+    fun dayMarkersCompareEachCityWithTheHomeDate() {
         val now = nycTime(LocalDate.of(2026, 11, 11), 22, 0)
 
         val model = TableFormatter.format(config, weather = null, market = null, nowEpochMs = now)
 
         val markers = model.rows.associate { it.code to it.markerAndTemps.first().text }
         assertEquals(
-            mapOf("NYC" to " ", "SEA" to " ", "LON" to "⁺", "BJS" to "⁺", "TYO" to "⁺"),
+            mapOf("NYC" to " ", "SEA" to " ", "LON" to "+", "BJS" to "+", "TYO" to "+"),
             markers,
         )
     }
@@ -146,7 +146,12 @@ class TableFormatterTest {
         assertEquals("             Th  Fr  Sa  Su  Mo  Tu", model.header)
         val sea = model.rows.first { it.code == "SEA" }
         // Columns follow the home city's dates: Nov 13 to Nov 17.
-        assertEquals("   48  13  14  15  16  17", sea.text())
+        assertEquals("-  48  13  14  15  16  17", sea.text())
+        // Only Seattle is behind; every other city shares New York's date.
+        assertEquals(
+            mapOf("NYC" to " ", "SEA" to "-", "LON" to " ", "BJS" to " ", "TYO" to " "),
+            model.rows.associate { it.code to it.markerAndTemps.first().text },
+        )
     }
 
     @Test
